@@ -1,0 +1,21 @@
+{
+  "name": "yanzhi-server",
+  "version": "1.0.0",
+  "description": "言值 - 表达力训练应用后端",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node --watch index.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^17.4.2",
+    "express": "^4.21.0",
+    "jsonwebtoken": "^9.0.2",
+    "multer": "^2.2.0",
+    "node-cron": "^4.6.0",
+    "openai": "^4.70.0",
+    "sql.js": "^1.11.0"
+  }
+}

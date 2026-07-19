@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>言值 2.0 — 私教式压力训练 产品原型</title>
+<style>
+/* ===== Reset & Variables ===== */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --blue:#1a2744;--blue-light:#2c3e6b;--orange:#f0a04b;--orange-light:#f5c48a;
+  --bg:#f0f2f5;--card:#ffffff;--text:#2d3436;--text-light:#636e72;--text-muted:#b2bec3;
+  --border:#e8ecf1;--success:#27ae60;--danger:#e74c3c;
+  --radius:12px;--radius-sm:8px;--radius-lg:20px;
+  --shadow:0 2px 12px rgba(0,0,0,0.06);--shadow-lg:0 8px 30px rgba(0,0,0,0.10);
+}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  background:#e8ecf1;display:flex;justify-content:center;align-items:center;
+  min-height:100vh;padding:20px;color:var(--text);
+}
+.phone{
+  width:390px;max-width:100%;height:844px;max-height:95vh;
+  background:var(--bg);border-radius:28px;overflow:hidden;position:relative;
+  box-shadow:0 20px 60px rgba(0,0,0,0.2),0 0 0 2px #333;
+  display:flex;flex-direction:column;
+}
+.status-bar{background:var(--blue);color:#fff;padding:12px 24px 8px;display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:500;flex-shrink:0;}
+.screens{flex:1;overflow-y:auto;overflow-x:hidden;position:relative;}
+.screen{display:none;flex-direction:column;min-height:100%;padding-bottom:80px;animation:fadeIn .25s ease;}
+.screen.active{display:flex;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.scroll-area{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:14px;}
+
+/* ===== Components ===== */
+.header{background:var(--blue);color:#fff;padding:16px 20px;display:flex;align-items:center;gap:12px;flex-shrink:0;}
+.header .back-btn{background:none;border:none;color:#fff;font-size:22px;cursor:pointer;padding:0;line-height:1;}
+.header .title{font-size:17px;font-weight:600;}
+.header .subtitle{font-size:12px;opacity:0.7;flex:1;}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:12px 24px;border-radius:var(--radius-lg);font-size:15px;font-weight:600;border:none;cursor:pointer;transition:all .2s;font-family:inherit;}
+.btn-primary{background:var(--orange);color:#fff;width:100%;}
+.btn-primary:hover{background:#e8943a;}
+.btn-outline{background:#fff;color:var(--blue);border:1.5px solid var(--blue);}
+.btn-ghost{background:transparent;color:var(--text-light);}
+.btn-sm{padding:6px 14px;font-size:13px;border-radius:var(--radius-sm);}
+.btn-block{width:100%;}
+.btn-row{display:flex;gap:10px;}
+.btn-row .btn{flex:1;}
+.btn-danger{background:var(--danger);color:#fff;}
+
+.card{background:var(--card);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);}
+.card-title{font-size:15px;font-weight:600;margin-bottom:8px;color:var(--blue);}
+.card-text{font-size:14px;line-height:1.6;color:var(--text-light);}
+
+.quick-tags{display:flex;gap:8px;flex-wrap:wrap;}
+.quick-tag{display:inline-flex;align-items:center;gap:4px;padding:8px 16px;border-radius:var(--radius-lg);font-size:13px;font-weight:500;cursor:pointer;background:#fff;border:1px solid var(--border);color:var(--text-light);transition:all .2s;}
+.quick-tag.rescue{border-color:#e74c3c;color:#e74c3c;}
+.quick-tag.rescue:hover{background:#fde8e8;}
+.quick-tag.hot{border-color:var(--orange);color:var(--orange);}
+
+.msg{display:flex;gap:10px;max-width:90%;}
+.msg.user{align-self:flex-end;flex-direction:row-reverse;}
+.msg.ai{align-self:flex-start;}
+.msg-avatar{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+.msg.user .msg-avatar{background:var(--orange);color:#fff;}
+.msg.ai .msg-avatar{background:var(--blue);color:#fff;}
+.msg-bubble{padding:12px 16px;border-radius:18px;font-size:14px;line-height:1.6;}
+.msg.user .msg-bubble{background:var(--blue);color:#fff;border-bottom-right-radius:6px;}
+.msg.ai .msg-bubble{background:#fff;color:var(--text);border-bottom-left-radius:6px;box-shadow:var(--shadow);}
+
+.input-area{padding:12px 16px;background:#fff;border-top:1px solid var(--border);display:flex;gap:10px;align-items:center;flex-shrink:0;}
+.input-area textarea{flex:1;border:1.5px solid var(--border);border-radius:var(--radius-lg);padding:10px 16px;font-size:14px;font-family:inherit;resize:none;outline:none;height:44px;line-height:1.5;}
+.input-area textarea:focus{border-color:var(--blue);}
+.icon-btn{width:40px;height:40px;border-radius:50%;border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:18px;flex-shrink:0;transition:all .2s;}
+.icon-btn.mic{background:var(--orange);color:#fff;}
+.icon-btn.send{background:var(--blue);color:#fff;}
+
+.stats-summary{display:flex;gap:10px;}
+.stats-summary .stat-item{flex:1;text-align:center;padding:10px 4px;background:#f8f9fa;border-radius:var(--radius-sm);}
+.stats-summary .stat-val{font-size:18px;font-weight:700;color:var(--blue);}
+.stats-summary .stat-lbl{font-size:11px;color:var(--text-muted);margin-top:2px;}
+
+.badge-list{display:flex;gap:8px;flex-wrap:wrap;}
+.badge{padding:4px 12px;border-radius:var(--radius-lg);font-size:13px;background:#fde8e8;color:#c0392b;font-weight:500;}
+
+.mindmap{background:#fafbfc;border-radius:var(--radius-sm);padding:16px;border-left:3px solid var(--orange);}
+.mindmap-node{margin:4px 0;font-size:14px;display:flex;align-items:flex-start;gap:8px;}
+.mindmap-node .dot{width:8px;height:8px;border-radius:50%;margin-top:6px;flex-shrink:0;}
+.mindmap-node .dot.root{background:var(--orange);}
+.mindmap-node .dot.child{background:var(--blue);}
+.mindmap-node .dot.leaf{background:var(--text-muted);}
+.mindmap-node.lvl-0{font-weight:600;color:var(--blue);}
+.mindmap-node.lvl-1{margin-left:16px;color:var(--text);}
+.mindmap-node.lvl-2{margin-left:32px;color:var(--text-light);font-size:13px;}
+
+.persona-row{display:flex;gap:10px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none;-ms-overflow-style:none;}
+.persona-row::-webkit-scrollbar{display:none;}
+.persona-card{flex:0 0 auto;width:78px;text-align:center;padding:10px 6px;border-radius:var(--radius);background:#fff;box-shadow:var(--shadow);cursor:pointer;transition:all .2s;border:2px solid transparent;}
+.persona-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg);}
+.persona-card.selected{border-color:var(--orange);background:#fef9f3;}
+.persona-card .p-avatar{width:40px;height:40px;border-radius:50%;margin:0 auto 6px;display:flex;align-items:center;justify-content:center;font-size:20px;color:#fff;}
+.persona-card .p-name{font-size:13px;font-weight:600;color:var(--text);margin-bottom:2px;}
+.persona-card .p-tag{font-size:11px;color:var(--text-muted);}
+.persona-card .p-info{font-size:10px;color:var(--orange);margin-top:4px;cursor:pointer;text-decoration:underline;}
+
+.compare-box{background:#fff;border-radius:var(--radius);padding:16px;border:1.5px solid var(--border);}
+.compare-box .cb-label{font-size:11px;font-weight:600;letter-spacing:1px;margin-bottom:8px;color:var(--text-muted);}
+.compare-box.original .cb-label{color:var(--text-light);}
+.compare-box.persona .cb-label{color:var(--orange);}
+.compare-box .cb-content{font-size:14px;line-height:1.7;}
+.compare-box .cb-why{margin-top:10px;padding-top:10px;border-top:1px dashed var(--border);font-size:12px;color:var(--orange);font-weight:500;}
+
+.bottom-nav{position:absolute;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--border);display:flex;justify-content:space-around;padding:8px 0 20px;z-index:10;}
+.nav-item{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;color:var(--text-muted);cursor:pointer;padding:4px 12px;transition:all .2s;background:none;border:none;font-family:inherit;}
+.nav-item .icon{font-size:22px;}
+.nav-item.active{color:var(--blue);}
+
+.stats-row{display:flex;gap:12px;}
+.stat-card{flex:1;background:#fff;border-radius:var(--radius);padding:14px;text-align:center;box-shadow:var(--shadow);}
+.stat-card .number{font-size:26px;font-weight:700;color:var(--blue);}
+.stat-card .label{font-size:12px;color:var(--text-muted);margin-top:2px;}
+
+.form-group{margin-bottom:14px;}
+.form-group label{font-size:13px;font-weight:500;color:var(--text-light);display:block;margin-bottom:4px;}
+.form-group input{width:100%;padding:12px 16px;border:1.5px solid var(--border);border-radius:var(--radius);font-size:15px;font-family:inherit;outline:none;transition:border .2s;}
+.form-group input:focus{border-color:var(--blue);}
+.toggle-link{color:var(--orange);font-weight:500;cursor:pointer;text-decoration:underline;}
+
+.toast{position:absolute;top:60px;left:50%;transform:translateX(-50%);background:#2d3436;color:#fff;padding:10px 20px;border-radius:var(--radius-lg);font-size:13px;z-index:40;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap;}
+.toast.show{opacity:1;}
+
+.steps{display:flex;align-items:center;gap:4px;justify-content:center;margin:4px 0;}
+.step-dot{width:8px;height:8px;border-radius:50%;background:var(--border);transition:all .3s;}
+.step-dot.done{background:var(--success);}
+.step-dot.current{background:var(--orange);width:10px;height:10px;}
+.step-line{width:24px;height:1px;background:var(--border);}
+.step-line.done{background:var(--success);}
+
+.tooltip-text{font-size:11px;color:var(--text-muted);text-align:center;padding:4px 0;}
+
+/* ===== v2.0 NEW COMPONENTS ===== */
+
+/* Scenario Selector */
+.scenario-grid{display:flex;flex-direction:column;gap:14px;}
+.scenario-cat-label{font-size:12px;font-weight:600;color:var(--text-muted);letter-spacing:1px;display:flex;align-items:center;gap:6px;}
+.scenario-cat-label::after{content:'';flex:1;height:1px;background:var(--border);}
+.scenario-list{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.scenario-item{padding:12px;border-radius:var(--radius);background:#fff;box-shadow:var(--shadow);cursor:pointer;transition:all .2s;border:2px solid transparent;}
+.scenario-item:hover{transform:translateY(-1px);box-shadow:var(--shadow-lg);}
+.scenario-item.selected{border-color:var(--orange);background:#fef9f3;}
+.scenario-item .sc-icon{font-size:22px;margin-bottom:4px;}
+.scenario-item .sc-title{font-size:14px;font-weight:600;color:var(--text);margin-bottom:2px;}
+.scenario-item .sc-diff{font-size:11px;color:var(--text-muted);}
+.scenario-item .sc-diff span{color:var(--orange);}
+
+/* New: Custom scenario input */
+.custom-scenario{display:flex;gap:8px;align-items:center;}
+.custom-scenario input{flex:1;padding:10px 14px;border:1.5px solid var(--border);border-radius:var(--radius);font-size:14px;font-family:inherit;outline:none;}
+.custom-scenario input:focus{border-color:var(--blue);}
+
+/* Countdown Timer */
+.countdown-container{text-align:center;padding:20px 0;}
+.countdown-ring{position:relative;width:140px;height:140px;margin:0 auto;}
+.countdown-ring svg{transform:rotate(-90deg);width:140px;height:140px;}
+.countdown-ring .bg-circle{fill:none;stroke:#e8ecf1;stroke-width:6;}
+.countdown-ring .fg-circle{fill:none;stroke:var(--orange);stroke-width:6;stroke-linecap:round;transition:stroke-dashoffset 1s linear;}
+.countdown-ring .fg-circle.urgent{stroke:var(--danger);}
+.countdown-time{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.countdown-time .seconds{font-size:48px;font-weight:700;color:var(--blue);line-height:1;}
+.countdown-time .seconds.urgent{color:var(--danger);animation:pulse .5s ease-in-out infinite;}
+.countdown-time .label{font-size:12px;color:var(--text-muted);}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+
+/* Audio Visualizer */
+.viz-bar-container{display:flex;align-items:flex-end;justify-content:center;gap:3px;height:60px;padding:0 20px;}
+.viz-bar{width:4px;background:var(--blue);border-radius:2px;transition:height .1s ease;}
+
+/* Training Page Layout */
+.training-status{text-align:center;font-size:13px;color:var(--text-light);padding:4px 0;}
+.training-status .live-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--danger);margin-right:6px;animation:pulse 1s infinite;}
+
+/* Interruption Overlay */
+.interrupt-overlay{display:none;position:absolute;inset:0;z-index:30;background:rgba(0,0,0,0.6);justify-content:center;align-items:center;flex-direction:column;padding:24px;}
+.interrupt-overlay.show{display:flex;}
+.interrupt-card{background:#fff;border-radius:var(--radius-lg);padding:24px;width:100%;max-width:320px;text-align:center;box-shadow:var(--shadow-lg);animation:popIn .3s ease;}
+@keyframes popIn{from{transform:scale(0.9);opacity:0}to{transform:scale(1);opacity:1}}
+.interrupt-card .int-type{display:inline-block;padding:4px 12px;border-radius:var(--radius-lg);font-size:12px;font-weight:600;margin-bottom:12px;}
+.interrupt-card .int-type.q{background:#fde8e8;color:#c0392b;}
+.interrupt-card .int-type.t{background:#e8f4fd;color:#2980b9;}
+.interrupt-card .int-type.c{background:#fef5eb;color:#e67e22;}
+.interrupt-card .int-text{font-size:16px;font-weight:600;color:var(--text);line-height:1.5;margin-bottom:20px;}
+.interrupt-card .int-hint{font-size:12px;color:var(--text-muted);margin-bottom:16px;}
+
+/* Score Ring (new larger version for composite score) */
+.composite-ring{position:relative;width:100px;height:100px;margin:0 auto;}
+.composite-ring svg{transform:rotate(-90deg);}
+.composite-ring .bg{fill:none;stroke:#e8ecf1;stroke-width:8;}
+.composite-ring .fg{fill:none;stroke:var(--blue);stroke-width:8;stroke-linecap:round;}
+.composite-ring .fg.high{stroke:var(--success);}
+.composite-ring .fg.mid{stroke:var(--orange);}
+.composite-ring .fg.low{stroke:var(--danger);}
+.composite-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.composite-center .big-num{font-size:28px;font-weight:700;color:var(--blue);}
+.composite-center .small-lbl{font-size:10px;color:var(--text-muted);}
+
+/* Radar Chart (inline SVG) */
+.radar-container{display:flex;justify-content:center;padding:8px 0;}
+.radar-container svg{max-width:100%;}
+
+/* Dimension Row */
+.dim-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);}
+.dim-row:last-child{border-bottom:none;}
+.dim-label{width:65px;font-size:13px;font-weight:500;color:var(--text);flex-shrink:0;}
+.dim-bar-bg{flex:1;height:8px;background:#e8ecf1;border-radius:4px;overflow:hidden;}
+.dim-bar-fg{height:100%;border-radius:4px;transition:width .5s ease;}
+.dim-bar-fg.high{background:var(--success);}
+.dim-bar-fg.mid{background:var(--orange);}
+.dim-bar-fg.low{background:var(--danger);}
+.dim-score{width:36px;text-align:right;font-size:15px;font-weight:700;color:var(--blue);flex-shrink:0;}
+.dim-trend{width:24px;text-align:center;font-size:13px;flex-shrink:0;}
+.dim-trend.up{color:var(--success);}
+.dim-trend.down{color:var(--danger);}
+.dim-trend.flat{color:var(--text-muted);}
+
+/* Section Divider */
+.section-divider{text-align:center;font-size:12px;color:var(--text-muted);padding:4px 0;letter-spacing:1px;}
+
+/* Interruption preview card */
+.int-preview{background:#fef9f3;border:1px dashed var(--orange);border-radius:var(--radius);padding:12px 16px;margin-top:8px;}
+.int-preview .int-preview-label{font-size:11px;font-weight:600;color:var(--orange);margin-bottom:6px;letter-spacing:1px;}
+.int-preview-item{font-size:13px;color:var(--text);padding:4px 0;display:flex;align-items:flex-start;gap:6px;}
+.int-preview-item .int-marker{width:6px;height:6px;border-radius:50%;background:var(--danger);margin-top:5px;flex-shrink:0;}
+
+/* History card status badges */
+.status-badge{display:inline-block;padding:2px 8px;border-radius:var(--radius-sm);font-size:11px;font-weight:600;}
+.status-badge.good{background:#e8f5e9;color:#27ae60;}
+.status-badge.ok{background:#fef5eb;color:#e67e22;}
+.status-badge.weak{background:#fde8e8;color:#c0392b;}
+
+/* Profile Level */
+.level-tag{display:inline-block;padding:2px 10px;border-radius:var(--radius-lg);font-size:12px;font-weight:600;background:var(--orange);color:#fff;}
+</style>
+</head>
+<body>
+
+<div class="phone" id="app">
+
+  <!-- STATUS BAR -->
+  <div class="status-bar">
+    <span class="time">9:41</span>
+    <span>📶 📡 🔋</span>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast">提示消息</div>
+
+  <div class="screens">
+
+    <!-- ==================== SCREEN: LOGIN ==================== -->
+    <div class="screen active" id="screen-login">
+      <div class="scroll-area" style="justify-content:center;padding-top:40px;">
+        <div style="text-align:center;margin-bottom:24px;">
+          <div style="font-size:48px;margin-bottom:8px;">🗣️</div>
+          <div style="font-size:24px;font-weight:700;color:var(--blue);margin-bottom:4px;">言值 2.0</div>
+          <div style="font-size:13px;color:var(--text-light);">私教式压力训练 · 每次表达都算数</div>
+        </div>
+        <div class="card" style="padding:24px;">
+          <div style="text-align:center;font-size:16px;font-weight:600;margin-bottom:20px;">登录 / 注册</div>
+          <div class="form-group"><label>用户名</label><input type="text" value="demo_user"></div>
+          <div class="form-group"><label>密码</label><input type="password" value="123456"></div>
+          <button class="btn btn-primary" onclick="navigateTo('home')">登录</button>
+          <div style="text-align:center;margin:16px 0;font-size:13px;color:var(--text-muted);">或者</div>
+          <button class="btn btn-outline btn-block" onclick="navigateTo('home')">快速体验（免注册）</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== SCREEN: HOME ==================== -->
+    <div class="screen" id="screen-home">
+      <div class="header">
+        <div style="flex:1;"><div class="title">言值</div><div class="subtitle">你的表达力私教</div></div>
+        <span style="font-size:28px;cursor:pointer;" onclick="navigateTo('profile')">👤</span>
+      </div>
+      <div class="scroll-area">
+        <div class="msg ai">
+          <div class="msg-avatar">🤖</div>
+          <div class="msg-bubble">
+            你好！我是你的表达训练私教。<br><br>
+            🔥 <b>新版上线</b>：压力模拟训练来了！<br>
+            倒计时 + 突发打断 → 堪比真实高压场景。<br><br>
+            选择下方场景，开始一次完整的训练 👇
+          </div>
+        </div>
+        <div class="quick-tags">
+          <span class="quick-tag rescue" onclick="navigateTo('scenarios')">🆘 救急模式</span>
+          <span class="quick-tag hot" onclick="showToast('热点挑战将在后续版本上线')">🔥 热点挑战</span>
+        </div>
+        <div style="font-size:12px;color:var(--text-muted);padding:4px 0;">快速入口</div>
+        <div class="quick-tags">
+          <span class="quick-tag" onclick="navigateTo('scenarios')">💼 项目汇报</span>
+          <span class="quick-tag" onclick="navigateTo('scenarios')">💰 提加薪</span>
+          <span class="quick-tag" onclick="navigateTo('scenarios')">🎤 即兴发言</span>
+        </div>
+      </div>
+      <div class="input-area">
+        <textarea placeholder="直接输入你的场景..." rows="1"></textarea>
+        <button class="icon-btn mic" onclick="showToast('🎤 语音输入')">🎤</button>
+        <button class="icon-btn send" onclick="navigateTo('scenarios')">➤</button>
+      </div>
+      <div class="bottom-nav">
+        <button class="nav-item active"><span class="icon">💬</span>训练</button>
+        <button class="nav-item" onclick="navigateTo('history')"><span class="icon">📋</span>记录</button>
+        <button class="nav-item" onclick="navigateTo('profile')"><span class="icon">👤</span>我的</button>
+      </div>
+    </div>
+
+    <!-- ==================== SCREEN: SCENARIO SELECTOR (NEW) ==================== -->
+    <div class="screen" id="screen-scenarios">
+      <div class="header">
+        <button class="back-btn" onclick="navigateTo('home')">←</button>
+        <div style="flex:1;"><div class="title">选择训练场景</div><div class="subtitle">10个预置场景 + 自定义输入</div></div>
+      </div>
+      <div class="scroll-area">
+        <div class="scenario-grid">
+          <!-- 职场 -->
+          <div>
+            <div class="scenario-cat-label">💼 职场沟通</div>
+            <div class="scenario-list">
+              <div class="scenario-item selected" id="sc-1" onclick="selectScenario('sc-1')">
+                <div class="sc-icon">💰</div>
+                <div class="sc-title">提加薪</div>
+                <div class="sc-diff">难度：<span>★★★</span></div>
+              </div>
+              <div class="scenario-item" id="sc-2" onclick="selectScenario('sc-2')">
+                <div class="sc-icon">📊</div>
+                <div class="sc-title">项目汇报</div>
+                <div class="sc-diff">难度：<span>★★</span>☆</div>
+              </div>
+              <div class="scenario-item" id="sc-3" onclick="selectScenario('sc-3')">
+                <div class="sc-icon">🙅</div>
+                <div class="sc-title">拒绝同事</div>
+                <div class="sc-diff">难度：<span>★★</span>☆</div>
+              </div>
+              <div class="scenario-item" id="sc-4" onclick="selectScenario('sc-4')">
+                <div class="sc-icon">🎤</div>
+                <div class="sc-title">面试自我介绍</div>
+                <div class="sc-diff">难度：<span>★★</span>☆</div>
+              </div>
+            </div>
+          </div>
+          <!-- 社交 -->
+          <div>
+            <div class="scenario-cat-label">🎉 社交场合</div>
+            <div class="scenario-list">
+              <div class="scenario-item" id="sc-5" onclick="selectScenario('sc-5')">
+                <div class="sc-icon">🧊</div>
+                <div class="sc-title">破冰寒暄</div>
+                <div class="sc-diff">难度：<span>★</span>☆☆</div>
+              </div>
+              <div class="scenario-item" id="sc-6" onclick="selectScenario('sc-6')">
+                <div class="sc-icon">🍻</div>
+                <div class="sc-title">拒绝酒局</div>
+                <div class="sc-diff">难度：<span>★★</span>☆</div>
+              </div>
+              <div class="scenario-item" id="sc-7" onclick="selectScenario('sc-7')">
+                <div class="sc-icon">🙏</div>
+                <div class="sc-title">真诚道歉</div>
+                <div class="sc-diff">难度：<span>★★★</span></div>
+              </div>
+            </div>
+          </div>
+          <!-- 生活 -->
+          <div>
+            <div class="scenario-cat-label">🏠 日常生活</div>
+            <div class="scenario-list">
+              <div class="scenario-item" id="sc-8" onclick="selectScenario('sc-8')">
+                <div class="sc-icon">🛒</div>
+                <div class="sc-title">砍价谈判</div>
+                <div class="sc-diff">难度：<span>★★</span>☆</div>
+              </div>
+              <div class="scenario-item" id="sc-9" onclick="selectScenario('sc-9')">
+                <div class="sc-icon">📞</div>
+                <div class="sc-title">投诉维权</div>
+                <div class="sc-diff">难度：<span>★★★</span></div>
+              </div>
+              <div class="scenario-item" id="sc-10" onclick="selectScenario('sc-10')">
+                <div class="sc-icon">🎉</div>
+                <div class="sc-title">即兴祝酒词</div>
+                <div class="sc-diff">难度：<span>★</span>☆☆</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- Custom Input -->
+        <div style="font-size:12px;font-weight:600;color:var(--text-muted);letter-spacing:1px;">✏️ 或者自定义场景</div>
+        <div class="custom-scenario">
+          <input type="text" placeholder="输入你自己的场景描述..." id="customScenario">
+          <button class="btn btn-primary btn-sm" style="flex-shrink:0;" onclick="navigateTo('advice')">开始训练 →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== SCREEN: RESCUE (Step 1 - scene input, kept for backward compat) ==================== -->
+    <div class="screen" id="screen-rescue">
+      <div class="header">
+        <button class="back-btn" onclick="navigateTo('scenarios')">←</button>
+        <div style="flex:1;"><div class="title">🆘 救急模式</div><div class="subtitle">步骤 1/3：描述场景</div></div>
+      </div>
+      <div class="steps" style="padding:8px;">
+        <span class="step-dot current"></span><span class="step-line"></span>
+        <span class="step-dot"></span><span class="step-line"></span>
+        <span class="step-dot"></span>
+        <span style="font-size:11px;color:var(--text-muted);margin-left:8px;">步骤 1/3</span>
+      </div>
+      <div class="scroll-area">
+        <div class="msg ai">
+          <div class="msg-avatar">🤖</div>
+          <div class="msg-bubble">
+            已选择场景：<b>提加薪</b> 💰<br><br>
+            请补充更具体的背景信息，越详细越好：<br>
+            • 你的岗位和入职时间？<br>• 最近有什么成绩？<br>• 老板的风格是？
+          </div>
+        </div>
+      </div>
+      <div class="input-area">
+        <textarea placeholder="补充背景信息，比如：入职2年，今年带了3个项目..." rows="1"></textarea>
+        <button class="icon-btn mic" onclick="showToast('🎤 语音输入')">🎤</button>
+        <button class="icon-btn send" onclick="navigateTo('advice')">➤</button>
+      </div>
+    </div>
+
+    <!-- ==================== SCREEN: AI ADVICE (Step 2 - NOW WITH INTERRUPTIONS!) ==================== -->
+    <div class="screen" id="screen-advice">
+      <div class="header">
+        <button class="back-btn" onclick="navigateTo('scenarios')">←</button>
+        <div style="flex:1;"><div class="title">AI 参谋已就位</div><div class="subtitle">步骤 2/3：学习策略 + 准备训练</div></div>
+      </div>
+      <div class="steps" style="padding:8px;">
+        <span class="step-dot done"></span><span class="step-line done"></span>
+        <span class="step-dot current"></span><span class="step-line"></span>
+        <span class="step-dot"></span>
+        <span style="font-size:11px;color:var(--text-muted);margin-left:8px;">步骤 2/3：查看建议</span>
+      </div>
+      <div class="scroll-area">
+        <div class="msg user">
+          <div class="msg-avatar">👤</div>
+          <div class="msg-bubble">入职2年，今年带了3个项目，想跟老板提加薪。老板风格比较直接，喜欢数据说话。</div>
+        </div>
+
+        <!-- Strategy Cards -->
+        <div class="card" style="border-left:3px solid var(--orange);">
+          <div class="card-title">💡 核心策略</div>
+          <div class="card-text">用"价值证据链"代替"我觉得我该涨"。先列今年的量化成果 → 对标市场薪资 → 表达长期承诺。让老板觉得"给他涨薪是投资，不是成本"。</div>
+        </div>
+        <div class="card">
+          <div class="card-title">📌 沟通要点</div>
+          <div style="font-size:14px;line-height:2;">
+            • 开场30秒直接亮出今年的3个核心成绩<br>• 每个成绩配具体数字（金额/效率/好评率）<br>• 主动提一个"我还想做但还没做到的"，显得客观<br>• 结尾表达对公司的信心，不要只说"我想要"
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">📝 开场范例</div>
+          <div class="card-text" style="background:#f8f9fa;padding:10px;border-radius:8px;font-style:italic;">
+            "老板，我想花几分钟聊一下我的薪资。今年我主导了3个项目，为公司节省了约50万成本。我也调研了同岗位的市场薪资水平，希望能和您商量一个更匹配的方案。"
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">⚠️ 避坑提醒</div>
+          <div style="font-size:14px;line-height:2;">
+            ❌ 不要说"我干了两年了该涨了"——工龄不是理由<br>❌ 不要跟同事比"谁谁谁都涨了"——踩雷
+          </div>
+        </div>
+
+        <!-- ===== NEW! Pre-generated Interruptions ===== -->
+        <div class="section-divider">🆕 AI 预判的突发打断</div>
+        <div class="card" style="border:1.5px solid var(--orange);background:#fef9f3;">
+          <div class="card-title" style="color:var(--orange);">⚡ 训练中可能遇到的打断</div>
+          <div class="card-text" style="font-size:13px;color:var(--text-light);margin-bottom:12px;">
+            AI 根据你的场景预生成了2条打断语。训练时会在你的停顿处弹出，模拟真实高压场景。
+          </div>
+          <div class="int-preview">
+            <div class="int-preview-label">🎯 质疑类打断</div>
+            <div class="int-preview-item">
+              <span class="int-marker"></span>
+              <span>"等一下，你提到节省了50万，这个数字是怎么算出来的？有详细数据吗？"</span>
+            </div>
+          </div>
+          <div class="int-preview" style="margin-top:8px;">
+            <div class="int-preview-label">🔄 转移类打断</div>
+            <div class="int-preview-item">
+              <span class="int-marker"></span>
+              <span>"假设公司今年预算紧张，你的涨薪申请被拒了，你接下来怎么打算？"</span>
+            </div>
+          </div>
+        </div>
+        <p class="tooltip-text">💡 学习完策略后，点击下方按钮进入压力训练</p>
+      </div>
+      <!-- Bottom action -->
+      <div style="padding:12px 16px;background:#fff;border-top:1px solid var(--border);flex-shrink:0;">
+        <button class="btn btn-primary" onclick="navigateTo('training')">
+          ⚡ 开始压力模拟训练
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== SCREEN: TRAINING (Step 3 - PRESSURE SIMULATION) ⭐ NEW ==================== -->
+    <div class="screen" id="screen-training" style="padding-bottom:0;">
+      <div class="header" style="background:var(--danger);">
+        <div class="title">⚡ 压力训练中</div>
+        <div class="subtitle">倒计时 90s · AI 监听中</div>
+      </div>
+      <div class="scroll-area" style="align-items:center;gap:20px;padding-top:24px;">
+
+        <!-- Countdown Timer -->
+        <div class="countdown-container">
+          <div class="countdown-ring">
+            <svg viewBox="0 0 140 140">
+              <circle class="bg-circle" cx="70" cy="70" r="64"/>
+              <circle class="fg-circle" cx="70" cy="70" r="64"
+                stroke-dasharray="402" stroke-dashoffset="40" id="timer-circle"/>
+            </svg>
+            <div class="countdown-time">
+              <span class="seconds" style="font-size:42px;">0:58</span>
+              <span class="label">剩余时间</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Status -->
+        <div class="training-status">
+          <span class="live-dot"></span>正在录音中...
+        </div>
+
+        <!-- Audio Visualizer -->
+        <div class="card" style="width:100%;">
+          <div class="card-title" style="text-align:center;">🎙️ 实时声波</div>
+          <div class="viz-bar-container">
+            <div class="viz-bar" style="height:35px;"></div>
+            <div class="viz-bar" style="height:50px;"></div>
+            <div class="viz-bar" style="height:28px;"></div>
+            <div class="viz-bar" style="height:55px;"></div>
+            <div class="viz-bar" style="height:42px;"></div>
+            <div class="viz-bar" style="height:38px;"></div>
+            <div class="viz-bar" style="height:52px;"></div>
+            <div class="viz-bar" style="height:44px;"></div>
+            <div class="viz-bar" style="height:30px;"></div>
+            <div class="viz-bar" style="height:48px;"></div>
+            <div class="viz-bar" style="height:36px;"></div>
+            <div class="viz-bar" style="height:56px;"></div>
+            <div class="viz-bar" style="height:40px;"></div>
+            <div class="viz-bar" style="height:32px;"></div>
+            <div class="viz-bar" style="height:50px;"></div>
+            <div class="viz-bar" style="height:34px;"></div>
+            <div class="viz-bar" style="height:46px;"></div>
+            <div class="viz-bar" style="height:28px;"></div>
+            <div class="viz-bar" style="height:54px;"></div>
+            <div class="viz-bar" style="height:38px;"></div>
+          </div>
+        </div>
+
+        <!-- Real-time transcript preview -->
+        <div class="card" style="width:100%;">
+          <div class="card-title">📝 实时转写</div>
+          <div class="card-text" style="min-height:40px;color:var(--text-muted);font-style:italic;">
+            老板，我想花几分钟聊一下我的薪资。今年我主导了3个项目...总共为公司节省了大约50万的成本...
+          </div>
+        </div>
+
+        <!-- Record Controls -->
+        <div style="text-align:center;">
+          <button class="icon-btn mic" style="width:64px;height:64px;font-size:28px;" onclick="triggerInterruption()">
+            🎤
+          </button>
+          <p class="tooltip-text">点击麦克风模拟停顿 → 触发打断演示</p>
+        </div>
+
+        <button class="btn btn-outline btn-block" onclick="navigateTo('result')" style="margin-top:8px;">
+          结束训练，查看分析 →
+        </button>
+      </div>
+
+      <!-- INTERRUPTION OVERLAY -->
+      <div class="interrupt-overlay" id="interrupt-overlay">
+        <div class="interrupt-card">
+          <div class="int-type q" id="int-type-badge">⚡ 质疑</div>
+          <div class="int-text" id="int-text">"等一下，你提到节省了50万，这个数字是怎么算出来的？有详细数据吗？"</div>
+          <div class="int-hint">⏱️ 请立即口头回应，计时未停止</div>
+          <button class="btn btn-primary btn-block" onclick="dismissInterruption()">
+            🎤 已回应，继续发言
+          </button>
+          <button class="btn btn-ghost btn-sm" style="margin-top:8px;" onclick="dismissInterruption()">
+            跳过（5秒后自动消失）
+          </button>
+        </div>
+      </div>
+
+      <div class="bottom-nav" style="position:relative;">
+        <button class="nav-item active"><span class="icon">💬</span>训练</button>
+        <button class="nav-item" onclick="navigateTo('history')"><span class="icon">📋</span>记录</button>
+        <button class="nav-item" onclick="navigateTo('profile')"><span class="icon">👤</span>我的</button>
+      </div>
+    </div>
+
+    <!-- ==================== SCREEN: RESULT (REDESIGNED) ⭐ ==================== -->
+    <div class="screen" id="screen-result">
+      <div class="header">
+        <button class="back-btn" onclick="navigateTo('training')">←</button>
+        <div style="flex:1;"><div class="title">✨ 分析完成</div><div class="subtitle">你的训练报告</div></div>
+        <button class="back-btn" onclick="navigateTo('history')" style="font-size:18px;">📋</button>
+      </div>
+      <div class="scroll-area">
+
+        <!-- ===== Composite Score Ring ===== -->
+        <div class="card" style="text-align:center;">
+          <div class="card-title">🏆 综合评分</div>
+          <div class="composite-ring">
+            <svg viewBox="0 0 100 100">
+              <circle class="bg" cx="50" cy="50" r="42"/>
+              <circle class="fg high" cx="50" cy="50" r="42"
+                stroke-dasharray="264" stroke-dashoffset="53"/>
+            </svg>
+            <div class="composite-center">
+              <span class="big-num">7.1</span>
+              <span class="small-lbl">/ 10</span>
+            </div>
+          </div>
+          <p class="tooltip-text" style="margin-top:8px;">综合评分 = 逻辑35% + 流畅25% + 应变25% + 声音15%</p>
+        </div>
+
+        <!-- ===== Stats Row (includes duration NOW WORKING) ===== -->
+        <div class="stats-row">
+          <div class="stat-card">
+            <div class="number">1:28</div>
+            <div class="label">⏱️ 发言时长</div>
+          </div>
+          <div class="stat-card">
+            <div class="number">5</div>
+            <div class="label">🔤 口水词</div>
+          </div>
+          <div class="stat-card">
+            <div class="number">2</div>
+            <div class="label">⚡ 被打断</div>
+          </div>
+        </div>
+
+        <!-- ===== 5-Dimension Scores with Bars ===== -->
+        <div class="card">
+          <div class="card-title">📊 五维评分详情</div>
+
+          <div class="dim-row">
+            <span class="dim-label">🧠 逻辑性</span>
+            <div class="dim-bar-bg"><div class="dim-bar-fg high" style="width:80%;"></div></div>
+            <span class="dim-score">8.0</span>
+            <span class="dim-trend up">↑</span>
+          </div>
+          <div class="dim-row">
+            <span class="dim-label">💬 流畅度</span>
+            <div class="dim-bar-bg"><div class="dim-bar-fg mid" style="width:60%;"></div></div>
+            <span class="dim-score">6.0</span>
+            <span class="dim-trend up">↑</span>
+          </div>
+          <div class="dim-row">
+            <span class="dim-label">⚡ 应变</span>
+            <div class="dim-bar-bg"><div class="dim-bar-fg high" style="width:75%;"></div></div>
+            <span class="dim-score">7.5</span>
+            <span class="dim-trend flat">→</span>
+          </div>
+          <div class="dim-row">
+            <span class="dim-label">🎵 声音稳</span>
+            <div class="dim-bar-bg"><div class="dim-bar-fg mid" style="width:65%;"></div></div>
+            <span class="dim-score">6.5</span>
+            <span class="dim-trend down">↓</span>
+          </div>
+          <div class="dim-row">
+            <span class="dim-label">⏱️ 语速</span>
+            <div class="dim-bar-bg"><div class="dim-bar-fg high" style="width:70%;"></div></div>
+            <span class="dim-score">7.0</span>
+            <span class="dim-trend up">↑</span>
+          </div>
+        </div>
+
+        <!-- ===== Radar Chart ===== -->
+        <div class="card">
+          <div class="card-title">🎯 能力雷达图</div>
+          <div class="radar-container">
+            <svg viewBox="0 0 260 260" width="260" height="260">
+              <!-- Pentagon grid -->
+              <polygon points="130,40 224,108 188,212 72,212 36,108" fill="none" stroke="#e8ecf1" stroke-width="1"/>
+              <polygon points="130,70 205,123 177,192 83,192 55,123" fill="none" stroke="#e8ecf1" stroke-width="1"/>
+              <polygon points="130,100 186,139 166,172 94,172 74,139" fill="none" stroke="#e8ecf1" stroke-width="1"/>
+              <!-- Axis lines -->
+              <line x1="130" y1="130" x2="130" y2="40" stroke="#e8ecf1" stroke-width="1"/>
+              <line x1="130" y1="130" x2="224" y2="108" stroke="#e8ecf1" stroke-width="1"/>
+              <line x1="130" y1="130" x2="188" y2="212" stroke="#e8ecf1" stroke-width="1"/>
+              <line x1="130" y1="130" x2="72" y2="212" stroke="#e8ecf1" stroke-width="1"/>
+              <line x1="130" y1="130" x2="36" y2="108" stroke="#e8ecf1" stroke-width="1"/>
+              <!-- Data polygon (logic=8, fluency=6, adaptability=7.5, voice=6.5, speed=7) -->
+              <!-- logic: top (130,40) *0.8 → (130,58), fluency: right (224,108) *0.6 → (186,117), adaptability: bottom-right (188,212) *0.75 → (174,191), voice: bottom-left (72,212) *0.65 → (86,196), speed: top-left (36,108) *0.7 → (60,115) -->
+              <polygon points="130,58 186,117 174,191 86,196 60,115"
+                fill="rgba(240,160,75,0.25)" stroke="#f0a04b" stroke-width="2"/>
+              <!-- Data points -->
+              <circle cx="130" cy="58" r="4" fill="#f0a04b"/>
+              <circle cx="186" cy="117" r="4" fill="#f0a04b"/>
+              <circle cx="174" cy="191" r="4" fill="#f0a04b"/>
+              <circle cx="86" cy="196" r="4" fill="#f0a04b"/>
+              <circle cx="60" cy="115" r="4" fill="#f0a04b"/>
+              <!-- Labels -->
+              <text x="130" y="30" text-anchor="middle" font-size="11" fill="#1a2744" font-weight="600">逻辑 8.0</text>
+              <text x="232" y="108" text-anchor="start" font-size="11" fill="#1a2744" font-weight="600">流畅 6.0</text>
+              <text x="194" y="224" text-anchor="middle" font-size="11" fill="#1a2744" font-weight="600">应变 7.5</text>
+              <text x="66" y="224" text-anchor="middle" font-size="11" fill="#1a2744" font-weight="600">声音 6.5</text>
+              <text x="28" y="108" text-anchor="end" font-size="11" fill="#1a2744" font-weight="600">语速 7.0</text>
+            </svg>
+          </div>
+        </div>
+
+        <!-- ===== Filler Words ===== -->
+        <div class="card">
+          <div class="card-title">🔤 口水词统计</div>
+          <div class="badge-list">
+            <span class="badge">然后 x3</span>
+            <span class="badge">嗯 x1</span>
+            <span class="badge">那个 x1</span>
+          </div>
+          <p class="tooltip-text" style="text-align:left;">共5次 · 频率 3.4次/分钟 · 较上次↓20% 👍</p>
+        </div>
+
+        <!-- ===== Mind Map ===== -->
+        <div class="card">
+          <div class="card-title">🧠 发言逻辑结构</div>
+          <div class="mindmap">
+            <div class="mindmap-node lvl-0"><span class="dot root"></span>提加薪诉求</div>
+            <div class="mindmap-node lvl-1"><span class="dot child"></span>成绩展示：今年主导3个项目</div>
+            <div class="mindmap-node lvl-2"><span class="dot leaf"></span>Q1项目 — 节省20万成本</div>
+            <div class="mindmap-node lvl-2"><span class="dot leaf"></span>Q2项目 — 好评率提升15%</div>
+            <div class="mindmap-node lvl-2"><span class="dot leaf"></span>Q3项目 — 提前2周交付</div>
+            <div class="mindmap-node lvl-1"><span class="dot child"></span>市场对比：同岗位薪资水平</div>
+            <div class="mindmap-node lvl-1"><span class="dot child"></span>未来承诺：下一年规划</div>
+          </div>
+        </div>
+
+        <!-- ===== Interruption Responses ===== -->
+        <div class="card">
+          <div class="card-title">⚡ 打断应对回顾</div>
+          <div style="font-size:13px;line-height:1.6;">
+            <div style="padding:8px;background:#fef5eb;border-radius:8px;margin-bottom:8px;">
+              <b>打断1</b>（第32秒）<br>
+              🗣️ 质疑："节省50万怎么算的？"<br>
+              💬 你的回应："我来补充一下，50万是基于Q1的20万加Q2的15万..."<br>
+              <span style="color:var(--success);">✅ 回应具体，有数据支撑</span>
+            </div>
+            <div style="padding:8px;background:#e8f4fd;border-radius:8px;">
+              <b>打断2</b>（第58秒）<br>
+              🗣️ 转移："如果被拒了怎么办？"<br>
+              💬 你的回应："我会接受公司决定，同时希望了解需要提升的方向"<br>
+              <span style="color:var(--success);">✅ 态度成熟，展现成长心态</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===== Persona Comparison (FIXED CARD WIDTH) ===== -->
+        <div class="section-divider">🎭 看看"他/她"会怎么说</div>
+        <p class="tooltip-text">← 左右滑动查看5种风格 →</p>
+
+        <div class="persona-row" style="gap:12px;">
+          <div class="persona-card selected" style="width:72px;flex:0 0 72px;" onclick="selectPersona('doer')">
+            <div class="p-avatar" style="background:#2c6b4e;">🔧</div>
+            <div class="p-name">实干家</div>
+            <div class="p-tag">陈实</div>
+            <div class="p-info">看特点</div>
+          </div>
+          <div class="persona-card" style="width:72px;flex:0 0 72px;" onclick="selectPersona('humor')">
+            <div class="p-avatar" style="background:#e8943a;">😄</div>
+            <div class="p-name">幽默家</div>
+            <div class="p-tag">小乐</div>
+            <div class="p-info">看特点</div>
+          </div>
+          <div class="persona-card" style="width:72px;flex:0 0 72px;" onclick="selectPersona('poet')">
+            <div class="p-avatar" style="background:#6c5b9e;">🌸</div>
+            <div class="p-name">诗人</div>
+            <div class="p-tag">文远</div>
+            <div class="p-info">看特点</div>
+          </div>
+          <div class="persona-card" style="width:72px;flex:0 0 72px;" onclick="selectPersona('sharp')">
+            <div class="p-avatar" style="background:#c0392b;">⚡</div>
+            <div class="p-name">犀利派</div>
+            <div class="p-tag">秦锐</div>
+            <div class="p-info">看特点</div>
+          </div>
+          <div class="persona-card" style="width:72px;flex:0 0 72px;" onclick="selectPersona('control')">
+            <div class="p-avatar" style="background:#2c3e6b;">💼</div>
+            <div class="p-name">掌控派</div>
+            <div class="p-tag">杨律</div>
+            <div class="p-info">看特点</div>
+          </div>
+        </div>
+
+        <!-- Selected persona rewrite -->
+        <div class="compare-box persona">
+          <div class="cb-label">🔧 实干家·陈实 的版本</div>
+          <div class="cb-content">老板，我想和您聊一下我的薪资调整。过去一年我负责了三个项目，第一，Q1的流程优化帮公司节省了约20万成本；第二，Q2的用户满意度从80%提升到了95%；第三，Q3的项目提前两周交付。我参考了行业内同岗位的薪资水平，希望能和您商量一个更匹配的方案。我也在规划明年的目标，愿意承担更大的责任。</div>
+          <div class="cb-why">💡 为什么更好：用具体数据和"第一第二第三"结构，适合看重数据和结果的老板。</div>
+        </div>
+
+        <!-- Original version -->
+        <div class="compare-box original">
+          <div class="cb-label">📝 你的原始版本</div>
+          <div class="cb-content">老板，我想花几分钟聊一下我的薪资。今年我主导了3个项目，总共为公司节省了大约50万的成本。我觉得我应该得到相应的认可...</div>
+        </div>
+
+        <!-- Actions -->
+        <div class="btn-row">
+          <button class="btn btn-outline btn-sm" onclick="showToast('⭐ 已收藏到个人中心')">💾 收藏</button>
+          <button class="btn btn-outline btn-sm" onclick="navigateTo('training')">🔄 再练一遍</button>
+          <button class="btn btn-ghost btn-sm" onclick="navigateTo('personas')">📖 人设档案馆</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== SCREEN: HISTORY (UPDATED) ==================== -->
+    <div class="screen" id="screen-history">
+      <div class="header">
+        <div style="flex:1;"><div class="title">📋 训练记录</div><div class="subtitle">每一次练习，都是积累</div></div>
+      </div>
+      <div class="scroll-area">
+        <!-- Stats row -->
+        <div class="stats-row">
+          <div class="stat-card"><div class="number">12</div><div class="label">总练习</div></div>
+          <div class="stat-card"><div class="number">6.8</div><div class="label">综合均分</div></div>
+          <div class="stat-card"><div class="number">7</div><div class="label">连续天数</div></div>
+        </div>
+
+        <!-- Session Cards -->
+        <div class="card" style="cursor:pointer;" onclick="navigateTo('result')">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;">
+            <div style="font-weight:600;font-size:15px;">💰 提加薪</div>
+            <span class="status-badge good">综合 7.1</span>
+          </div>
+          <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">7/14 14:30 · 发言1分28秒 · 被打断2次</div>
+          <div style="display:flex;gap:12px;font-size:12px;color:var(--text-light);">
+            <span>🧠 逻辑 8.0</span><span>💬 流畅 6.0</span><span>⚡ 应变 7.5</span>
+          </div>
+        </div>
+
+        <div class="card" style="cursor:pointer;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;">
+            <div style="font-weight:600;font-size:15px;">📊 项目汇报</div>
+            <span class="status-badge ok">综合 6.5</span>
+          </div>
+          <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">7/13 10:15 · 发言1分05秒 · 被打断1次</div>
+          <div style="display:flex;gap:12px;font-size:12px;color:var(--text-light);">
+            <span>🧠 逻辑 7.0</span><span>💬 流畅 5.5</span><span>⚡ 应变 6.5</span>
+          </div>
+        </div>
+
+        <div class="card" style="cursor:pointer;">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px;">
+            <div style="font-weight:600;font-size:15px;">🎤 即兴祝酒词</div>
+            <span class="status-badge weak">综合 5.8</span>
+          </div>
+          <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">7/12 19:45 · 发言45秒 · 被打断1次</div>
+          <div style="display:flex;gap:12px;font-size:12px;color:var(--text-light);">
+            <span>🧠 逻辑 5.5</span><span>💬 流畅 6.0</span><span>⚡ 应变 5.5</span>
+          </div>
+        </div>
+      </div>
+      <div class="bottom-nav">
+        <button class="nav-item" onclick="navigateTo('home')"><span class="icon">💬</span>训练</button>
+        <button class="nav-item active"><span class="icon">📋</span>记录</button>
+        <button class="nav-item" onclick="navigateTo('profile')"><span class="icon">👤</span>我的</button>
+      </div>
+    </div>
+
+    <!-- ==================== SCREEN: PROFILE (UPDATED WITH RADAR CHART) ==================== -->
+    <div class="screen" id="screen-profile">
+      <div class="header">
+        <div style="flex:1;"><div class="title">👤 我的</div><div class="subtitle">你的成长数据</div></div>
+        <button class="back-btn" onclick="showToast('已退出登录')" style="font-size:14px;">退出</button>
+      </div>
+      <div class="scroll-area">
+        <!-- User Card -->
+        <div class="card" style="display:flex;align-items:center;gap:14px;">
+          <div style="width:56px;height:56px;border-radius:50%;background:var(--blue);display:flex;align-items:center;justify-content:center;font-size:28px;color:#fff;">👤</div>
+          <div style="flex:1;">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span style="font-weight:600;font-size:16px;">demo_user</span>
+              <span class="level-tag">Lv.2</span>
+            </div>
+            <div style="font-size:12px;color:var(--text-muted);">已坚持练习 7 天</div>
+          </div>
+        </div>
+
+        <!-- Stats -->
+        <div class="stats-row">
+          <div class="stat-card"><div class="number">12</div><div class="label">总练习</div></div>
+          <div class="stat-card"><div class="number">6.8</div><div class="label">综合均分</div></div>
+          <div class="stat-card"><div class="number">5</div><div class="label">收藏数</div></div>
+        </div>
+
+        <!-- ===== NEW: Radar Chart with trends ===== -->
+        <div class="card">
+          <div class="card-title">🎯 能力雷达图</div>
+          <div class="radar-container">
+            <svg viewBox="0 0 260 260" width="240" height="240">
+              <!-- Grid -->
+              <polygon points="130,40 224,108 188,212 72,212 36,108" fill="none" stroke="#e8ecf1" stroke-width="1"/>
+              <polygon points="130,70 205,123 177,192 83,192 55,123" fill="none" stroke="#e8ecf1" stroke-width="1"/>
+              <polygon points="130,100 186,139 166,172 94,172 74,139" fill="none" stroke="#e8ecf1" stroke-width="1"/>
+              <!-- Axes -->
+              <line x1="130" y1="130" x2="130" y2="40" stroke="#e8ecf1" stroke-width="1"/>
+              <line x1="130" y1="130" x2="224" y2="108" stroke="#e8ecf1" stroke-width="1"/>
+              <line x1="130" y1="130" x2="188" y2="212" stroke="#e8ecf1" stroke-width="1"/>
+              <line x1="130" y1="130" x2="72" y2="212" stroke="#e8ecf1" stroke-width="1"/>
+              <line x1="130" y1="130" x2="36" y2="108" stroke="#e8ecf1" stroke-width="1"/>
+              <!-- Data (avg 6.8, 6.5, 7.0, 6.2, 6.5) -->
+              <polygon points="130,68 190,130 176,185 90,189 66,120"
+                fill="rgba(240,160,75,0.25)" stroke="#f0a04b" stroke-width="2"/>
+              <circle cx="130" cy="68" r="4" fill="#f0a04b"/>
+              <circle cx="190" cy="130" r="4" fill="#f0a04b"/>
+              <circle cx="176" cy="185" r="4" fill="#f0a04b"/>
+              <circle cx="90" cy="189" r="4" fill="#f0a04b"/>
+              <circle cx="66" cy="120" r="4" fill="#f0a04b"/>
+              <!-- Labels -->
+              <text x="130" y="30" text-anchor="middle" font-size="11" fill="#1a2744" font-weight="600">逻辑 6.8</text>
+              <text x="232" y="108" text-anchor="start" font-size="11" fill="#1a2744" font-weight="600">流畅 6.5</text>
+              <text x="194" y="224" text-anchor="middle" font-size="11" fill="#1a2744" font-weight="600">应变 7.0</text>
+              <text x="66" y="224" text-anchor="middle" font-size="11" fill="#1a2744" font-weight="600">声音 6.2</text>
+              <text x="28" y="108" text-anchor="end" font-size="11" fill="#1a2744" font-weight="600">语速 6.5</text>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Dimension trends -->
+        <div class="card">
+          <div class="card-title">📈 各维度趋势</div>
+          <div class="dim-row">
+            <span class="dim-label">🧠 逻辑</span>
+            <div class="dim-bar-bg"><div class="dim-bar-fg high" style="width:68%;"></div></div>
+            <span class="dim-score">6.8</span>
+            <span class="dim-trend up">↑0.3</span>
+          </div>
+          <div class="dim-row">
+            <span class="dim-label">💬 流畅</span>
+            <div class="dim-bar-bg"><div class="dim-bar-fg mid" style="width:65%;"></div></div>
+            <span class="dim-score">6.5</span>
+            <span class="dim-trend up">↑0.5</span>
+          </div>
+          <div class="dim-row">
+            <span class="dim-label">⚡ 应变</span>
+            <div class="dim-bar-bg"><div class="dim-bar-fg high" style="width:70%;"></div></div>
+            <span class="dim-score">7.0</span>
+            <span class="dim-trend flat">→0</span>
+          </div>
+          <div class="dim-row">
+            <span class="dim-label">🎵 声音</span>
+            <div class="dim-bar-bg"><div class="dim-bar-fg mid" style="width:62%;"></div></div>
+            <span class="dim-score">6.2</span>
+            <span class="dim-trend down">↓0.2</span>
+          </div>
+          <div class="dim-row">
+            <span class="dim-label">⏱️ 语速</span>
+            <div class="dim-bar-bg"><div class="dim-bar-fg high" style="width:65%;"></div></div>
+            <span class="dim-score">6.5</span>
+            <span class="dim-trend up">↑0.4</span>
+          </div>
+        </div>
+
+        <!-- Favorites -->
+        <div class="card">
+          <div class="card-title">⭐ 我的收藏</div>
+          <div style="font-size:13px;color:var(--text-muted);padding:8px 0;">
+            暂无收藏 · 去训练结果页收藏喜欢的表达吧
+          </div>
+        </div>
+
+        <!-- Persona Archive link -->
+        <button class="btn btn-outline btn-block" onclick="navigateTo('personas')">
+          📖 浏览人设档案馆
+        </button>
+
+        <p class="tooltip-text">言值 v2.0 · MVP</p>
+      </div>
+      <div class="bottom-nav">
+        <button class="nav-item" onclick="navigateTo('home')"><span class="icon">💬</span>训练</button>
+        <button class="nav-item" onclick="navigateTo('history')"><span class="icon">📋</span>记录</button>
+        <button class="nav-item active"><span class="icon">👤</span>我的</button>
+      </div>
+    </div>
+
+    <!-- ==================== SCREEN: PERSONA ARCHIVE ==================== -->
+    <div class="screen" id="screen-personas">
+      <div class="header">
+        <button class="back-btn" onclick="goBack()">←</button>
+        <div style="flex:1;"><div class="title">📖 人设档案馆</div><div class="subtitle">5位表达导师</div></div>
+      </div>
+      <div class="scroll-area">
+        <div class="card" style="display:flex;align-items:center;gap:12px;cursor:pointer;" onclick="showToast('实干家·陈实 —— 接地气、拿数据说话、结构化表达')">
+          <div class="p-avatar" style="background:#2c6b4e;width:48px;height:48px;font-size:24px;">🔧</div>
+          <div style="flex:1;"><div style="font-weight:600;">实干家 · 陈实</div><div style="font-size:12px;color:var(--text-muted);">诚恳、务实、接地气</div></div>
+          <span style="color:var(--text-muted);">→</span>
+        </div>
+        <div class="card" style="display:flex;align-items:center;gap:12px;cursor:pointer;" onclick="showToast('幽默家·小乐 —— 自嘲化解尴尬、高情商、轻松不轻浮')">
+          <div class="p-avatar" style="background:#e8943a;width:48px;height:48px;font-size:24px;">😄</div>
+          <div style="flex:1;"><div style="font-weight:600;">幽默家 · 小乐</div><div style="font-size:12px;color:var(--text-muted);">自嘲、高情商、举重若轻</div></div>
+          <span style="color:var(--text-muted);">→</span>
+        </div>
+        <div class="card" style="display:flex;align-items:center;gap:12px;cursor:pointer;" onclick="showToast('诗人·文远 —— 娓娓道来、有温度、善用比喻')">
+          <div class="p-avatar" style="background:#6c5b9e;width:48px;height:48px;font-size:24px;">🌸</div>
+          <div style="flex:1;"><div style="font-weight:600;">诗人 · 文远</div><div style="font-size:12px;color:var(--text-muted);">有文采、有温度、情感共鸣</div></div>
+          <span style="color:var(--text-muted);">→</span>
+        </div>
+        <div class="card" style="display:flex;align-items:center;gap:12px;cursor:pointer;" onclick="showToast('犀利派·秦锐 —— 态度鲜明、一针见血、不拖泥带水')">
+          <div class="p-avatar" style="background:#c0392b;width:48px;height:48px;font-size:24px;">⚡</div>
+          <div style="flex:1;"><div style="font-weight:600;">犀利派 · 秦锐</div><div style="font-size:12px;color:var(--text-muted);">态度鲜明、有冲击力</div></div>
+          <span style="color:var(--text-muted);">→</span>
+        </div>
+        <div class="card" style="display:flex;align-items:center;gap:12px;cursor:pointer;" onclick="showToast('掌控派·杨律 —— 理性有条理、温和但坚定、职场女性视角')">
+          <div class="p-avatar" style="background:#2c3e6b;width:48px;height:48px;font-size:24px;">💼</div>
+          <div style="flex:1;"><div style="font-weight:600;">掌控派 · 杨律</div><div style="font-size:12px;color:var(--text-muted);">理性、有条理、温和坚定</div></div>
+          <span style="color:var(--text-muted);">→</span>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /screens -->
+</div><!-- /phone -->
+
+<script>
+// ===== NAVIGATION =====
+let currentScreen = 'login';
+let historyStack = ['login'];
+
+function navigateTo(screenId) {
+  // Hide all screens
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  // Show target
+  const target = document.getElementById('screen-' + screenId);
+  if (target) {
+    target.classList.add('active');
+    historyStack.push(screenId);
+    currentScreen = screenId;
+    // Scroll to top
+    const scrollArea = target.querySelector('.scroll-area');
+    if (scrollArea) scrollArea.scrollTop = 0;
+  }
+}
+
+function goBack() {
+  if (historyStack.length > 1) {
+    historyStack.pop(); // remove current
+    const prev = historyStack[historyStack.length - 1];
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    const target = document.getElementById('screen-' + prev);
+    if (target) {
+      target.classList.add('active');
+      currentScreen = prev;
+    }
+  }
+}
+
+// Override back button clicks
+document.addEventListener('click', function(e) {
+  if (e.target.classList.contains('back-btn')) {
+    e.preventDefault();
+    goBack();
+  }
+});
+
+// ===== TOAST =====
+function showToast(msg) {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(toast._timeout);
+  toast._timeout = setTimeout(() => toast.classList.remove('show'), 1800);
+}
+
+// ===== SCENARIO SELECTION =====
+function selectScenario(id) {
+  document.querySelectorAll('.scenario-item').forEach(el => el.classList.remove('selected'));
+  document.getElementById(id).classList.add('selected');
+}
+
+// ===== PERSONA SELECTION =====
+function selectPersona(key) {
+  document.querySelectorAll('.persona-card').forEach(el => el.classList.remove('selected'));
+  event.target.closest('.persona-card').classList.add('selected');
+}
+
+// ===== INTERRUPTION DEMO =====
+function triggerInterruption() {
+  const overlay = document.getElementById('interrupt-overlay');
+  overlay.classList.add('show');
+
+  // Auto dismiss after 5s
+  clearTimeout(overlay._timeout);
+  overlay._timeout = setTimeout(() => dismissInterruption(), 5000);
+}
+
+function dismissInterruption() {
+  const overlay = document.getElementById('interrupt-overlay');
+  overlay.classList.remove('show');
+  showToast('✅ 已回应，继续发言...');
+}
+
+// ===== ANIMATE TIMER =====
+function startTimerDemo() {
+  const circle = document.getElementById('timer-circle');
+  if (!circle) return;
+  const circumference = 402; // 2*pi*64 ≈ 402
+  let offset = 40;
+  const interval = setInterval(() => {
+    offset += 3.5;
+    circle.style.strokeDashoffset = offset;
+    if (offset >= circumference * 0.9) {
+      circle.classList.add('urgent');
+    }
+    if (offset >= circumference) {
+      clearInterval(interval);
+    }
+  }, 1000);
+}
+
+// ===== INIT =====
+document.addEventListener('DOMContentLoaded', function() {
+  startTimerDemo();
+});
+</script>
+
+</body>
+</html>
