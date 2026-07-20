@@ -1,5 +1,5 @@
 // API请求封装
-const BASE = import.meta.env.VITE_API_URL || '/api';
+const BASE = '/api';
 
 /**
  * @param {string} method - HTTP method
@@ -84,7 +84,7 @@ export const api = {
       const headers = {};
       if (token) headers['Authorization'] = `Bearer ${token}`;
       // 不设 Content-Type，让浏览器自动设置 multipart boundary
-      const res = await fetch(BASE + '/user/avatar', {
+      const res = await fetch('/api/user/avatar', {
         method: 'POST',
         headers,
         body: formData,

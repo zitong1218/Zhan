@@ -1,0 +1,13 @@
+{
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/index" },
+    { "source": "/(.*)", "destination": "/client/dist/$1" },
+    { "source": "/", "destination": "/client/dist/index.html" }
+  ],
+  "crons": [
+    {
+      "path": "/api/cron/generate-topics",
+      "schedule": "0 12 * * *"
+    }
+  ]
+}
