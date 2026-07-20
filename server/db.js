@@ -3,7 +3,16 @@ const initSqlJs = require('sql.js');
 const fs = require('fs');
 const path = require('path');
 
-const DB_PATH = path.join(__dirname, 'yanzhi.db');
+const dataDir = path.join(__dirname, 'data');
+if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
+const DB_PATH = path.join(dataDir, 'yanzhi.db');
+const OLD_DB_PATH = path.join(__dirname, 'yanzhi.db');
+
+// 迁移：旧位置的数据库文件搬到新 data/ 目录
+if (!fs.existsSync(DB_PATH) && fs.existsSync(OLD_DB_PATH)) {
+  fs.copyFileSync(OLD_DB_PATH, DB_PATH);
+  console.log('[DB] 已将数据库从旧路径迁移到 ' + DB_PATH);
+}
 
 let db = null;
 

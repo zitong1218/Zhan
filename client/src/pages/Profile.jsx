@@ -51,7 +51,7 @@ export default function Profile() {
           bio: '',
           total_xp: stats.total_xp || 0,
           level: stats.level || 1,
-          levelName: stats.level_name || '初学乍练',
+          level_name: stats.level_name || '初学乍练',
           xp_progress: stats.xp_progress || 0,
           xp_for_next: stats.xp_for_next || 50,
           created_at: '',
@@ -187,7 +187,7 @@ export default function Profile() {
             background: '#fef9f3', padding: '6px 12px', borderRadius: 16,
             flexShrink: 0,
           }}>
-            Lv.{profile?.level || 1} {profile?.levelName || '初学乍练'}
+            Lv.{profile?.level || 1} {profile?.level_name || '初学乍练'}
           </div>
         </div>
 

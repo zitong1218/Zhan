@@ -54,7 +54,7 @@ function calcLevel(totalXp) {
   const progress = level < 10
     ? Math.round(((totalXp - xpForCurrent) / (xpForNext - xpForCurrent)) * 100)
     : 100;
-  return { level, levelName: LEVEL_NAMES[level - 1], totalXp, xpForNext, progress };
+  return { level, level_name: LEVEL_NAMES[level - 1], total_xp: totalXp, xp_for_next: xpForNext, xp_progress: progress };
 }
 
 // —— 获取用户完整资料（不对外暴露密码） ——
@@ -162,12 +162,7 @@ router.get('/stats', async (req, res) => {
       avg_speed_control: avgSpeedControl,
       consecutive_days: consecutiveDays,
       favorites_count: favRow ? favRow.count : 0,
-      // v3.1 新增
-      total_xp: totalXp,
-      level: levelInfo.level,
-      level_name: levelInfo.levelName,
-      xp_progress: levelInfo.progress,
-      xp_for_next: levelInfo.xpForNext,
+      ...levelInfo,
       likes_received: challengeSummary?.likes_received || 0,
       comments_received: challengeSummary?.comments_received || 0,
       responses_count: challengeSummary?.responses_count || 0,
@@ -189,6 +184,51 @@ router.get('/profile', async (req, res) => {
 
     const levelInfo = calcLevel(user.total_xp || 0);
 
+    // 训练统计
+    const totalRow = getOne(db.prepare(
+      'SELECT COUNT(*) as count FROM training_sessions WHERE user_id = ?', [req.userId]
+    ));
+    const totalPractices = totalRow ? totalRow.count : 0;
+
+    const compAvgRow = getOne(db.prepare(
+      'SELECT AVG(composite_score) as avg FROM training_sessions WHERE user_id = ? AND composite_score > 0', [req.userId]
+    ));
+    const logicAvgRow = getOne(db.prepare(
+      'SELECT AVG(logic_score) as avg FROM training_sessions WHERE user_id = ?', [req.userId]
+    ));
+    let avgScore = 0;
+    if (compAvgRow && compAvgRow.avg !== null) {
+      avgScore = Math.round(compAvgRow.avg * 10) / 10;
+    } else if (logicAvgRow && logicAvgRow.avg !== null) {
+      avgScore = Math.round(logicAvgRow.avg * 10) / 10;
+    }
+
+    // 连续训练天数
+    const days = getAll(db.prepare(
+      `SELECT DISTINCT DATE(created_at) as day
+       FROM training_sessions WHERE user_id = ?
+       ORDER BY day DESC LIMIT 365`, [req.userId]
+    ));
+    let consecutiveDays = 0;
+    if (days.length > 0) {
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const yesterdayStr = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+      const mostRecentDay = days[0].day;
+      if (mostRecentDay === todayStr || mostRecentDay === yesterdayStr) {
+        consecutiveDays = 1;
+        for (let i = 1; i < days.length; i++) {
+          const prev = new Date(days[i - 1].day);
+          const curr = new Date(days[i].day);
+          const diffDays = (prev.getTime() - curr.getTime()) / 86400000;
+          if (diffDays <= 1.5) {
+            consecutiveDays++;
+          } else {
+            break;
+          }
+        }
+      }
+    }
+
     // 挑战互动汇总
     const challengeSummary = getOne(db.prepare(`
       SELECT
@@ -202,6 +242,9 @@ router.get('/profile', async (req, res) => {
     res.json({
       ...user,
       ...levelInfo,
+      total_practices: totalPractices,
+      avg_score: avgScore,
+      consecutive_days: consecutiveDays,
       likes_received: challengeSummary?.likes_received || 0,
       comments_received: challengeSummary?.comments_received || 0,
       responses_count: challengeSummary?.responses_count || 0,

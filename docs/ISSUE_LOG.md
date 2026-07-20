@@ -1,6 +1,32 @@
 # 言值 — 问题日志
 
-> 最后更新：2026-07-15
+> 最后更新：2026-07-20
+
+---
+
+## 🛠 项目工具
+
+### TOOL-001 一键启动脚本 `表达力训练助手.bat`
+
+| 项目 | 内容 |
+|------|------|
+| **创建日期** | 2026-07-19 |
+| **文件** | `表达力训练助手.bat`（项目根目录） |
+| **功能** | ① 自动检测 Node.js 环境 ② 端口占用检测与自动释放（3001/5173） ③ 同时启动后端 (Express) 和前端 (Vite) ④ 轮询等待服务就绪 ⑤ 自动打开默认浏览器 |
+| **使用方法** | 双击运行；或终端执行 `.\表达力训练助手.bat`；或创建桌面快捷方式 |
+| **依赖** | Node.js v18+；首次使用需 `cd server && npm install` + `cd client && npm install` |
+
+---
+
+### TOOL-002 线上部署 — GitHub + Vercel + Render
+
+| 项目 | 内容 |
+|------|------|
+| **创建日期** | 2026-07-20 |
+| **概述** | 项目部署到公网：前端 Vercel、后端 Render、代码托管 GitHub |
+| **涉及文件** | `client/src/utils/api.js`（API 基础路径支持 VITE_API_URL），`client/vercel.json`（SPA fallback），`server/index.js`（CORS 限制），`server/middleware/auth.js`（JWT_SECRET 强强制配置），`server/db.js`（DB 路径移到 data/），`.gitignore`（追加 server/data/） |
+| **部署步骤** | ① GitHub 创建仓库并推送 ② Render 创建 Web Service（Root Directory=server, Disk=1GB） ③ Vercel 导入仓库（Root Directory=client） ④ 配置 CORS_ORIGIN 环境变量 ⑤ 验证全链路 |
+| **注意事项** | Render 免费层 15 分钟无请求会休眠，建议 UptimeRobot 定时 ping；部署后建议轮换 DeepSeek API Key
 
 ---
 
@@ -183,6 +209,19 @@
 | **候选方案** | A) 把 `endTraining` 的 `useCallback` 定义移到依赖它的 `useEffect` 之前 B) 用 `useRef` 存储 `endTraining`，依赖数组用 ref 而不是函数本身 |
 | **最终方案** | A — 最简单，把 `endTraining` 定义（174-243 行）和 `useEffect`（167-171 行）互换位置即可 |
 | **涉及文件** | `client/src/pages/Training.jsx` |
+
+---
+
+### BUG-015 用户中心：等级/综合均分/连续天数前端均未正确显示
+
+| 项目 | 内容 |
+|------|------|
+| **发现日期** | 2026-07-19 |
+| **现象** | 个人中心页三个关键数据显示异常：① XP 进度条始终 0%；② "升 Lv.X 还需 N XP"显示 NaN；③ "总练习"始终 0、"综合均分"始终 `--`、"连续天数"始终 0d |
+| **根因** | 三个独立问题叠加：(1) `calcLevel()` 返回值使用驼峰命名（`progress` / `xpForNext`）但前端使用蛇形命名（`xp_progress` / `xp_for_next`），XP 进度条取不到值；(2) `GET /api/user/profile` 端点未查询 `training_sessions` 表，缺少 `total_practices`、`avg_score`、`consecutive_days` 三个字段；(3) `calcLevel()` 返回 `level_name` 但前端读取 `levelName`。讽刺的是：主路径（profile 成功）反而不如降级路径（profile 失败 → 走 stats）——降级路径的字段名和内容都是正确的 |
+| **候选方案** | A) 改前端适配后端命名 B) 改后端统一使用蛇形命名 |
+| **最终方案** | B — 后端统一蛇形命名更一致：`calcLevel()` 返回值改为 `{ level, level_name, total_xp, xp_for_next, xp_progress }`；profile 端点新增训练统计查询（total_practices / avg_score / consecutive_days）；stats 端点改为 `...levelInfo` 展开替代手动映射。前端仅改 `levelName` → `level_name`（2 处） |
+| **涉及文件** | `server/routes/user.js`, `client/src/pages/Profile.jsx` |
 
 ---
 
