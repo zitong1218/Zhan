@@ -39,7 +39,6 @@ export function useSpeech() {
 
     recognition.onerror = (event) => {
       console.warn('语音识别错误:', event.error);
-      setError(event.error);
 
       // 非致命错误尝试自动重启
       if (event.error === 'network' || event.error === 'aborted') {
@@ -53,20 +52,28 @@ export function useSpeech() {
                 setIsRecording(true);
               } catch (e) {
                 console.warn('重连失败:', e);
-                setError('语音识别中断，请使用文本输入');
+                setError('语音识别服务在当前网络环境下不可用，请使用文本输入');
                 setIsRecording(false);
               }
             }
           }, 500);
           return;
         }
+        // 重试耗尽 → 明确告知用户
+        setError('语音识别服务不可用（Google 语音服务在国内受限），请使用文本输入');
+        setIsRecording(false);
+        return;
       }
 
-      // 致命错误（not-allowed / service-not-allowed / no-speech）
+      // 致命错误
       if (event.error === 'not-allowed') {
-        setError('麦克风权限被拒绝，请使用文本输入');
+        setError('麦克风权限被拒绝，请在浏览器设置中允许麦克风访问，或使用文本输入');
       } else if (event.error === 'no-speech') {
         setError(''); // no-speech 不算错误，只是静默
+      } else if (event.error === 'service-not-allowed') {
+        setError('语音识别服务被禁用，请使用文本输入');
+      } else {
+        setError('语音识别不可用，请使用文本输入');
       }
 
       setIsRecording(false);
