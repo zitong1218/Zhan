@@ -1,6 +1,6 @@
 # 言值 — 问题日志
 
-> 最后更新：2026-07-20
+> 最后更新：2026-07-21
 
 ---
 
@@ -18,15 +18,16 @@
 
 ---
 
-### TOOL-002 线上部署 — GitHub + Vercel + Render
+### TOOL-002 线上部署 — 全部 Vercel（最终方案）
 
 | 项目 | 内容 |
 |------|------|
 | **创建日期** | 2026-07-20 |
-| **概述** | 项目部署到公网：前端 Vercel、后端 Render、代码托管 GitHub |
-| **涉及文件** | `client/src/utils/api.js`（API 基础路径支持 VITE_API_URL），`client/vercel.json`（SPA fallback），`server/index.js`（CORS 限制），`server/middleware/auth.js`（JWT_SECRET 强强制配置），`server/db.js`（DB 路径移到 data/），`.gitignore`（追加 server/data/） |
-| **部署步骤** | ① GitHub 创建仓库并推送 ② Render 创建 Web Service（Root Directory=server, Disk=1GB） ③ Vercel 导入仓库（Root Directory=client） ④ 配置 CORS_ORIGIN 环境变量 ⑤ 验证全链路 |
-| **注意事项** | Render 免费层 15 分钟无请求会休眠，建议 UptimeRobot 定时 ping；部署后建议轮换 DeepSeek API Key
+| **更新日期** | 2026-07-21 |
+| **概述** | 项目全量部署到 Vercel：前端静态托管 + 后端 Serverless Functions + Postgres + Blob。Render/Railway 国内不可访问，最终采用 All-Vercel 方案 |
+| **涉及文件** | `lib/db.js`（pg Pool 直连）, `lib/auth.js`（JWT 中间件）, `lib/deepseek.js`（AI 服务）, `api/index.js`（Express 入口）, `api/cron.js`（定时话题生成）, `api/routes/*.js`（6 个路由文件）, `vercel.json`（rewrites + cron）, `package.json`（根目录依赖）, `server/`（保留不动，本地开发用） |
+| **部署步骤** | ① GitHub 推送 ② Vercel Import 仓库 ③ 创建 Postgres + Blob 存储 ④ 配置 JWT_SECRET + DEEPSEEK_API_KEY ⑤ 绑定自定义域名 `zephyrtriumph.top` |
+| **注意事项** | `@vercel/postgres` 的 createPool/createClient 使用 WebSocket 连接 db.prisma.io，国内网络超时，最终使用标准 `pg.Pool` TCP 直连；cron 为 UTC 12:00（北京时间 20:00）触发
 
 ---
 
@@ -222,6 +223,54 @@
 | **候选方案** | A) 改前端适配后端命名 B) 改后端统一使用蛇形命名 |
 | **最终方案** | B — 后端统一蛇形命名更一致：`calcLevel()` 返回值改为 `{ level, level_name, total_xp, xp_for_next, xp_progress }`；profile 端点新增训练统计查询（total_practices / avg_score / consecutive_days）；stats 端点改为 `...levelInfo` 展开替代手动映射。前端仅改 `levelName` → `level_name`（2 处） |
 | **涉及文件** | `server/routes/user.js`, `client/src/pages/Profile.jsx` |
+
+---
+
+### BUG-016 Vercel 部署后登录接口 500 — api/cron.js require 路径错误
+
+| 项目 | 内容 |
+|------|------|
+| **发现日期** | 2026-07-21 |
+| **现象** | Vercel 部署后所有 `/api/*` 请求返回 500，日志显示 `Cannot find module '../../lib/db'`，require stack: api/cron.js → api/index.js |
+| **根因** | `api/cron.js`（位于 `api/`）中 require 路径写成了 `../../lib/db`，多了一层 `../`。正确路径应为 `../lib/db`。`api/routes/` 下的文件使用 `../../lib/db` 是正确的（多一层目录），但 `api/cron.js` 只有一层 |
+| **最终方案** | 将 `api/cron.js` 中 3 个 require 路径各去掉一层 `../`：`../../lib/db` → `../lib/db`，`../../lib/deepseek` → `../lib/deepseek`，`../../server/prompts` → `../server/prompts` |
+| **涉及文件** | `api/cron.js` |
+
+---
+
+### BUG-017 Vercel Postgres 连接失败 — invalid_connection_string / WebSocket 404
+
+| 项目 | 内容 |
+|------|------|
+| **发现日期** | 2026-07-21 |
+| **现象** | 修复 BUG-016 后登录仍然 500，错误变为 `invalid_connection_string: This connection string is meant to be used with a direct connection`（createPool）。切换为 createClient 后报 `WebSocket 404 from db.prisma.io` |
+| **根因** | `@vercel/postgres` 的 `createPool` 需要池化连接字符串，但 Vercel 注入的 `POSTGRES_URL` 是直连字符串。`createClient` 内部通过 WebSocket 连接 `db.prisma.io`，该域名在国内网络超时返回 404。两次尝试均失败 |
+| **最终方案** | 放弃 `@vercel/postgres` 的 createPool/createClient，改用标准 `pg.Pool` TCP 直连（`connectionString: POSTGRES_URL` + `ssl: { rejectUnauthorized: false }`）。添加 `pg` 为直接依赖 |
+| **涉及文件** | `lib/db.js`, `package.json` |
+
+---
+
+### BUG-018 语音识别错误提示不友好 — Google 服务国内受限
+
+| 项目 | 内容 |
+|------|------|
+| **发现日期** | 2026-07-21 |
+| **现象** | 使用语音识别时控制台报 `语音识别错误: network`，用户看到原始错误码，不理解含义 |
+| **根因** | 浏览器 Web Speech API 依赖 Google 语音识别服务器，国内网络不可达。`useSpeech.js` 中将 `event.error` 原始值（`'network'`）直接设为错误信息，用户无法理解 |
+| **最终方案** | 将错误码映射为中文提示：`network` 重试耗尽后 → "语音识别服务不可用（Google 语音服务在国内受限），请使用文本输入"；`not-allowed` → "麦克风权限被拒绝..."；`service-not-allowed` → "语音识别服务被禁用..."；`no-speech` → 空（不算错误） |
+| **涉及文件** | `client/src/hooks/useSpeech.js` |
+
+---
+
+### BUG-019 热点挑战无话题 — Cron 未到触发时间 + 缺少手动入口
+
+| 项目 | 内容 |
+|------|------|
+| **发现日期** | 2026-07-21 |
+| **现象** | 进入热点挑战页面显示"当天暂无话题"，无法使用挑战功能 |
+| **根因** | Vercel Cron 设定在 UTC 12:00（北京时间 20:00），部署时尚未到触发时间。且 UI 缺少手动生成话题的入口 |
+| **最终方案** | 在挑战页空状态区域添加「🔥 生成今日话题」按钮，调用 `POST /api/challenge/generate-topics` 触发 AI 生成话题。同时将空状态提示从"每日 12:00"改为"每日 20:00"（正确时区） |
+| **涉及文件** | `client/src/pages/Challenge.jsx` |
 
 ---
 
