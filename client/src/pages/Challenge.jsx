@@ -19,10 +19,23 @@ export default function Challenge() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [selectedDate, setSelectedDate] = useState(todayStr());
+  const [generating, setGenerating] = useState(false);
 
   useEffect(() => {
     loadTopics(selectedDate);
   }, [selectedDate]);
+
+  const handleGenerate = async () => {
+    setGenerating(true);
+    try {
+      const result = await api.challenge.generateTopics();
+      toast.success(result.message || `已生成 ${result.topics?.length || 0} 个话题`);
+      await loadTopics(selectedDate);
+    } catch (err) {
+      toast.error(err.message || '生成失败');
+    }
+    setGenerating(false);
+  };
 
   const loadTopics = async (date) => {
     setLoading(true);
@@ -96,9 +109,19 @@ export default function Challenge() {
             <div style={{ fontSize: 15, fontWeight: 600, color: '#1a2744', marginBottom: 6 }}>
               当天暂无话题
             </div>
-            <div style={{ fontSize: 13, color: '#b2bec3' }}>
-              {isToday ? '每日 12:00 自动刷新，稍后再来看看' : '该日期没有记录'}
+            <div style={{ fontSize: 13, color: '#b2bec3', marginBottom: 16 }}>
+              {isToday ? '每日 20:00 自动刷新，或手动生成' : '该日期没有记录'}
             </div>
+            {isToday && (
+              <button
+                className="btn btn-primary"
+                onClick={handleGenerate}
+                disabled={generating}
+                style={{ width: 'auto', paddingLeft: 24, paddingRight: 24 }}
+              >
+                {generating ? '⏳ 生成中...' : '🔥 生成今日话题'}
+              </button>
+            )}
           </div>
         )}
 
