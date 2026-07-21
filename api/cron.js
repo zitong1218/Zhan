@@ -1,9 +1,9 @@
 // Vercel Cron — 每日话题生成
 // 通过 vercel.json crons 配置定时触发 GET /api/cron/generate-topics
 const express = require('express');
-const { getAll, execute } = require('../../lib/db');
-const { chat } = require('../../lib/deepseek');
-const { generateTopicsPrompt } = require('../../server/prompts');
+const { getAll, execute } = require('../lib/db');
+const { chat } = require('../lib/deepseek');
+const { generateTopicsPrompt } = require('../server/prompts');
 
 const router = express.Router();
 
